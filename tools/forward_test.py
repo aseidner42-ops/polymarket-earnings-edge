@@ -86,11 +86,18 @@ def _verdict(st: Dict[str, Any]) -> str:
     return V.verdict(st, tail_k=TAIL_K)
 
 
+# Widened from 7 to 14 days on 2026-11-29. Some predictions were logged against an ESTIMATED report date that the company then moved by 8-9
+# days (GIS logged 06-23, reported 07-01; MU logged 09-21, reported 09-30), so the print was never matched and the row stayed pending for
+# months. Quarterly prints are about 90 days apart (the nearest OTHER print to any affected row was 51 days away), so 14 days cannot pick the
+# wrong quarter. Matching only identifies which print the row was about; how a print scores is unchanged.
+YF_MATCH_DAYS = 14
+
+
 def _resolve_eps(ticker: str, earnings_date: str, threshold: Optional[float],
                  stored_consensus: Optional[float] = None,
                  strike: Optional[float] = None, strike_op: str = ">") -> Optional[bool]:
     """Did the EPS outcome resolve YES? Prefers yfinance REAL announcement dates + reported EPS,
-    matched to the NEAREST announcement within ±7 days; falls back to Finnhub, matching the
+    matched to the NEAREST announcement within ±YF_MATCH_DAYS (14) days; falls back to Finnhub, matching the
     NEAREST reported quarter whose approximate announce date is within ±25 days AND in the past.
 
     POINT-IN-TIME (critique #2, 2026-09-21): if `stored_consensus` is given (the consensus we
@@ -133,14 +140,14 @@ def _resolve_eps(ticker: str, earnings_date: str, threshold: Optional[float],
             return surprise > 0
         return None
 
-    # 1) yfinance real earnings history (precise dates + reported EPS) — NEAREST within ±7d.
+    # 1) yfinance real earnings history (precise dates + reported EPS) — NEAREST within ±YF_MATCH_DAYS.
     from tools import market_data as md
     best = None
     for e in md.get_earnings_history(ticker):
         if e.get("eps_actual") is None:
             continue
         d = abs((e["date"].date() - target.date()).days)
-        if d <= 7 and (best is None or d < best[0]):
+        if d <= YF_MATCH_DAYS and (best is None or d < best[0]):
             best = (d, e)
     if best is not None:
         e = best[1]
