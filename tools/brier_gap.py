@@ -35,7 +35,7 @@ def paired_gap(y, m, q, tickers, n_boot: int = N_BOOT, seed: int = SEED) -> Dict
         return {"n": int(len(y)), "status": "insufficient_data"}
     d = (q - y) ** 2 - (m - y) ** 2
     groups = {t: np.where(tickers == t)[0] for t in set(tickers.tolist())}
-    keys = list(groups)
+    keys = sorted(groups)  # fixed order: set() order follows Python's per-process hash seed, which made the interval differ run to run
     rng = np.random.default_rng(seed)
     boots = np.empty(n_boot)
     for i in range(n_boot):
