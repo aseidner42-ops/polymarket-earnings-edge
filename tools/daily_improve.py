@@ -220,7 +220,8 @@ def run(stamp: str) -> dict:
     fwd = score_log()
     s = fwd.get("summary", {})
     _log(f"forward: logged {s.get('logged')} resolved {s.get('resolved')} pending {s.get('pending')} "
-         f"| bets {s.get('bets')} model_brier {s.get('model_brier')} market_brier {s.get('market_brier')} "
+         f"| bets {s.get('bets')} head-to-head Brier model {s.get('model_brier_vs_market')} vs market {s.get('market_brier')} "
+         f"(model on all resolved forecasts {s.get('model_brier')}) "
          f"pnl/$1 {s.get('realized_pnl_per_$1')} verdict: {s.get('verdict')}")
 
     # 3b) SMG auto-recalibration from resolved bets (guardrailed: tighten-unless-proven).
@@ -297,7 +298,8 @@ def run(stamp: str) -> dict:
     except Exception as e:
         _log(f"fade-reliability error: {e}")
 
-    # daily metrics CSV
+    # daily metrics CSV. NOTE: the model_brier column is the model over ALL resolved forecasts, market_brier only over the bets that had a
+    # market; compare model_brier_vs_market (the README headline set) with market_brier, never these two columns with each other.
     mpath = OUTPUT_DIR / "daily_metrics.csv"
     new = not mpath.exists()
     with open(mpath, "a") as fh:
