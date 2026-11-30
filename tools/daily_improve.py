@@ -483,8 +483,10 @@ def run(stamp: str) -> dict:
                 # Prefer a FILLABLE potential; fall back to paper-only but SAY SO in the
                 # banner, so a 23-cent-spread mid-price gap never pings as if it were money.
                 pot_hi = [r for r in potential if (r.get("predictability") or 0) >= 45]
-                fillable_hi = [r for r in pot_hi if not r.get("paper_only")]
-                pick = fillable_hi or pot_hi
+                # Notify only when the bet would make money AFTER the spread: fillable and a positive net edge at the touch. A paper-only
+                # gap at the mid (GME 2026-11-29: model 0.83 vs mid 0.24 but -0.14/$1 after a 36c spread) is logged, never pinged.
+                fillable_hi = [r for r in pot_hi if not r.get("paper_only") and (r.get("net_edge") or 0) > 0]
+                pick = fillable_hi
                 if pick:
                     top = max(pick, key=_gap)
                     is_paper = top.get("paper_only")
@@ -498,6 +500,8 @@ def run(stamp: str) -> dict:
                             url="http://127.0.0.1:8000/?edge=1")
                     _log(f"*** POTENTIAL (SCAR>=45): {len(pot_hi)} ({len(fillable_hi)} fillable) "
                          f"— notified. Top {top['ticker']} paper_only={is_paper} ***")
+                elif pot_hi:
+                    _log(f"potential: {len(pot_hi)} SCAR>=45 but none fillable with a positive edge after the spread — logged, NOT notified.")
                 elif potential:
                     _log(f"potential: {len(potential)} seen but none SCAR>=45 — logged, NOT notified.")
         except Exception as e:
