@@ -202,6 +202,13 @@ Kept visible deliberately — they are the most informative part.
   markets: **zero company EPS contracts.** The 265 "earnings" series are markets on what
   a firm will *say* on its call; the apparent EPS matches were `eps` inside *Epstein*,
   *DeepSeek* and *Pepsi*. The route is not hard, it is empty
+- **Expected earnings-call tone to help.** The research says executives who sound bleaker
+  than last quarter precede lower earnings, and analysts underreact. Tested on 33,362 call
+  transcripts with the rules frozen first: on 7,224 held-out reports (2022–2025) Brier went
+  from 0.16041 to **0.16048** — no help, 95% CI [−0.00016, +0.00003]. The measure itself
+  works (tone darkens after a miss: beat rate 69% vs 81%); the likely reason is that by the
+  next report the consensus has already absorbed it. Large caps only. Closed in
+  `output/hypotheses.json`
 
 ---
 

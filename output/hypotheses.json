@@ -131,9 +131,15 @@
     "n_trials": 3,
     "what": "fill-proxy specification: book-snapshot cross, unrestricted price path, post-quote-restricted price path",
     "outcome": "Adopted the post-quote-restricted path on correctness grounds, not because it gave the best number -- it gives 4 fills where the unrestricted version gave 9. Counted as researcher degrees of freedom regardless."
+   },
+   {
+    "date": "2026-12-09",
+    "n_trials": 1,
+    "what": "call_tone step-1 backtest: LM management negativity change (frozen rules, vault plan)",
+    "outcome": "logged before the holdout was scored; FAIL, dBrier 95% CI [-0.000163, +0.000031] (see closed_routes)"
    }
   ],
-  "running_total_subgroup_trials": 32
+  "running_total_subgroup_trials": 33
  },
  "instrument_changes": {
   "_what_this_is": "Changes to how a pre-registered hypothesis is MEASURED, kept separate from its success and kill criteria, which are never amended while it is live. A broken instrument must be fixable without voiding the test, but the fix has to be on the record so nobody can later mistake a measurement change for a result.",
@@ -165,6 +171,16 @@
     "conclusion": "There is no counterpart instrument, so there is no gap to arbitrage. The route is not hard, it is empty. Closed.",
     "cost_of_finding_out": "~30 unauthenticated API calls, no money, one session.",
     "what_would_reopen_it": "Kalshi (or another CFTC-regulated venue) listing company EPS contracts on tickers Polymarket also lists. Re-testable by re-running the same catalogue walk; nothing else about the idea needs revisiting."
+   },
+   {
+    "route": "Earnings-call tone as a beat/miss input (management negativity change, call t-1 -> call t)",
+    "closed_on": "2026-12-09",
+    "why_it_was_attractive": "Druz, Petzev, Wagner & Zeckhauser (FAJ 2020; 100,000 calls 2003-2016): increases in managerial negativity predict lower future earnings and larger analyst forecast errors; analysts revise only about a third to half of what the tone change predicts within three days (Druz, Wagner & Zeckhauser 2015). Free inputs: Hugging Face kurry/sp500_earnings_transcripts for history, Alpha Vantage free key for live calls.",
+    "how_it_was_tested": "Rules frozen before any result (vault note 'Polymarket - earnings call tone test plan', Step 1 rules; tools/call_tone.py, tools/backtest_call_tone.py). Loughran-McDonald negative words / management words, boilerplate sentences removed, change between consecutive calls; label = beat on the NEXT report vs its final consensus (yfinance). Baseline = backtest's four free-history inputs (sue_momentum, surprise_streak, pre_earnings_drift, rel_strength vs SPY), point-in-time. backtest._fit_logistic with and without tone, fit on reports before 2022-01-01, holdout 2022-01-01 to 2025 scored once; paired dBrier, block bootstrap by ticker, 2,000 resamples, seed 0. One trial logged before scoring (running total 33).",
+    "result": "FAIL. 20,802 events, 588 companies; holdout 7,224 events, 527 companies. Brier 0.16041 without tone, 0.16048 with it; dBrier mean -0.000067, 95% CI [-0.000163, +0.000031] (pass needed CI low > 0). Tone coefficient -0.032 per SD (right sign, negligible). Holdout beat rate by tone-change quintile, most brightened to most darkened: 0.770, 0.785, 0.776, 0.774, 0.794 (no pattern). The measure itself is valid: tone change vs the surprise announced on the SAME call, Spearman -0.12 (n 20,200); beat rate 0.693 when tone darkened most vs 0.814 when it brightened most.",
+    "conclusion": "Call tone describes the quarter just reported, but by the next report the final consensus has absorbed it; it adds nothing measurable to a beat/miss forecast for large caps, and the holdout is large enough that any real gain is at most about 0.00003 Brier. The literature's effect is on forecasts measured days after the call, not on the final pre-report consensus Polymarket resolves against. Not built into the model; no forward test registered.",
+    "limits": "Large caps only (today's S&P 500 members, survivorship; 63 of 685 delisted/renamed names had no yfinance history). Polymarket earnings markets are mostly smaller companies with thinner analyst coverage, where the effect could differ; testing that needs small-cap transcript history (Alpha Vantage covered 15 of 25 sampled small names on the free key; a backtest at 25 calls/day would take months, or a paid month). Reopen only with a NEW registration, not by re-slicing this one.",
+    "trial_count_at_close": 33
    }
   ]
  }
