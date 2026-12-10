@@ -209,6 +209,15 @@ Kept visible deliberately — they are the most informative part.
   works (tone darkens after a miss: beat rate 69% vs 81%); the likely reason is that by the
   next report the consensus has already absorbed it. Large caps only. Closed in
   `output/hypotheses.json`
+- **Built a better call analyzer; it passed, for the wrong reason.** Following newer research
+  (read the Q&A separately, count dodged questions, weigh risk language, read the whole
+  call's meaning with a language model), a second version passed its pre-set test on 6,961
+  held-out reports: Brier 0.16049 → **0.15921**, CI [+0.00003, +0.0025] at the stricter
+  bar for reusing the holdout. But every bit came from the language-model reading, and a
+  check afterwards found that a company's own past beat rate does more on its own; on top
+  of that, the call adds +0.0005 with a CI that includes zero. The likely reason: the model
+  was recognising the company, which the live model already does. Not adopted; closed in
+  `output/hypotheses.json`
 
 ---
 

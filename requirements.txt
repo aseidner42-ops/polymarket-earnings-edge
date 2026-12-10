@@ -9,3 +9,5 @@ PyYAML>=6.0
 Flask>=3.0
 lxml>=5.0
 pyarrow>=15  # tools/backtest_call_tone.py only (reads the transcript parquet)
+# Optional, only for `tools.backtest_call_analyzer embed` (pulls in torch, ~1 GB):
+#   pip install "sentence-transformers>=3"

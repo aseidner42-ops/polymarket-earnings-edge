@@ -137,9 +137,21 @@
     "n_trials": 1,
     "what": "call_tone step-1 backtest: LM management negativity change (frozen rules, vault plan)",
     "outcome": "logged before the holdout was scored; FAIL, dBrier 95% CI [-0.000163, +0.000031] (see closed_routes)"
+   },
+   {
+    "date": "2026-12-09",
+    "n_trials": 3,
+    "what": "call_analyzer v2 backtest: primary (6 text features + 16 embedding PCs) + 2 exploratory variants",
+    "outcome": "logged before the holdout was scored; second look at the 2022+ holdout -> 97.5% CI bar"
+   },
+   {
+    "date": "2026-12-09",
+    "n_trials": 2,
+    "what": "call_analyzer v2 post-pass checks (exploratory): embedding vs company prior beat rate; by holdout year",
+    "outcome": "exploratory; cannot change the registered verdict"
    }
   ],
-  "running_total_subgroup_trials": 33
+  "running_total_subgroup_trials": 38
  },
  "instrument_changes": {
   "_what_this_is": "Changes to how a pre-registered hypothesis is MEASURED, kept separate from its success and kill criteria, which are never amended while it is live. A broken instrument must be fixable without voiding the test, but the fix has to be on the record so nobody can later mistake a measurement change for a result.",
@@ -181,6 +193,16 @@
     "conclusion": "Call tone describes the quarter just reported, but by the next report the final consensus has absorbed it; it adds nothing measurable to a beat/miss forecast for large caps, and the holdout is large enough that any real gain is at most about 0.00003 Brier. The literature's effect is on forecasts measured days after the call, not on the final pre-report consensus Polymarket resolves against. Not built into the model; no forward test registered.",
     "limits": "Large caps only (today's S&P 500 members, survivorship; 63 of 685 delisted/renamed names had no yfinance history). Polymarket earnings markets are mostly smaller companies with thinner analyst coverage, where the effect could differ; testing that needs small-cap transcript history (Alpha Vantage covered 15 of 25 sampled small names on the free key; a backtest at 25 calls/day would take months, or a paid month). Reopen only with a NEW registration, not by re-slicing this one.",
     "trial_count_at_close": 33
+   },
+   {
+    "route": "Earnings-call analyzer v2 as a beat/miss input (section-level text features vs own history + whole-call embedding)",
+    "closed_on": "2026-12-09",
+    "why_it_was_attractive": "After v1 failed, newer work pointed past word-list sentiment: an LLM fine-tuned on calls and tested after its cutoff cut consensus forecast error 6.8% (Frey & Pukthuanthong 2026, SSRN 7525338); call embeddings added to 300+ quantitative inputs cut forecast error 7-13%, and analysts under-use risk/uncertainty language (Matera 2026); Q&A and analyst tone carry more than prepared remarks; non-answers predict weaker performance (Gow, Larcker & Zakolyukina 2021).",
+    "how_it_was_tested": "Rules frozen before any v2 number (vault note 'Polymarket - earnings call tone test plan', section 'Version 2'; one pre-result amendment fixing a role bug where Q&A-only executives were labeled analysts). tools/call_analyzer.py: management uncertainty, negativity in management answers, analyst-question negativity and uncertainty, forward-looking tone, non-answer rate, each vs the company's previous 2-4 calls; plus all-MiniLM-L6-v2 mean embedding of the call, 16 principal components fit on training calls only. Same labels, baseline and split as v1. Because the 2022+ holdout was being used a second time, pass bar = 97.5% CI low > 0. 3 trials logged before scoring (running total 36).",
+    "result": "Registered primary PASSED narrowly: 26,780 events, holdout 6,961 events / 522 companies; Brier 0.16049 -> 0.15921, dBrier +0.00128, 97.5% CI [+0.000032, +0.0025]. All of it came from the embedding (embedding only: +0.00131, 95% CI [+0.00023, +0.00238]); the six research-based text features added nothing (+0.000003, 95% CI [-0.00019, +0.00019]). Post-pass exploratory checks (2 trials, running total 38; cannot change the verdict): the company's own prior beat rate alone improves the same baseline by MORE (+0.0016, 95% CI [+0.00074, +0.00246]); on top of it the embedding adds +0.00051, 95% CI [-0.00031, +0.00133]. Embedding gain by holdout year: 2022 -0.0010, 2023 +0.0020, 2024 +0.0029, 2025 +0.0015.",
+    "conclusion": "The pass is real against the four-signal backtest baseline, but the likely reason is that the embedding mostly recognises WHICH company or industry is talking, i.e. how often that firm usually beats. The live model already carries that through surprise_model.fingerprint (each company's beat rate and surprise history), so the gain it could add to the live model is the leftover +0.0005, whose interval includes zero. Not built into the model. The registration said a pass leads to a forward shadow test; that is not being started, disclosed here: at the leftover effect it needs about 14,650 forward events with transcripts (validation.required_n; 4,043 at the full effect), against roughly 1,350 predictions logged in six months, most on companies without transcript coverage.",
+    "limits": "Large caps only (today's S&P 500 members, survivorship). Small embedding model run locally; a fine-tuned LLM as in the 2026 papers was not tested and is the strongest remaining version of the idea. Non-answer measure is a fixed phrase list (about 3% of answers flagged vs the published 11%), an approximation. Reopen only with a NEW registration that includes the company's prior beat rate in the baseline.",
+    "trial_count_at_close": 38
    }
   ]
  }
