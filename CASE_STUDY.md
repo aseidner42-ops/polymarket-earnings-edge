@@ -129,6 +129,13 @@ of resamples the model is no better than the market. It has also moved: 0.0135 a
 model and the market beat a base-rate-only Brier of 0.1721. Reproduce with
 `python -m tools.brier_gap`.
 
+**Update, 2026-12-11.** A data audit found that this lead rested partly on scoring errors: 85
+bets priced on Polymarket's GAAP-EPS markets had been scored against adjusted-EPS results (their
+basis label was blank, so the GAAP exclusion missed them), and 12 reports logged under two
+nearby dates counted twice. Corrected: model 0.1656 vs market 0.1636, n = 313, gap −0.0019,
+95% CI [−0.024, +0.020]; realised P&L −0.037/$1. The market is now marginally ahead; the
+honest reading is that the model forecasts about as well as the market, not better.
+
 It still doesn't make money — realised P&L **−0.017/$1**. The gap between those two facts is
 the most useful thing the project taught me: **even a real calibration advantage over a market is not
 the same as being able to profit from it.** The difference is spread, liquidity and

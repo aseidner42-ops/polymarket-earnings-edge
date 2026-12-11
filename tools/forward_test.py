@@ -65,14 +65,65 @@ def _executable(row: Dict[str, Any], min_usd: float = V.MIN_BOOK_USD) -> Optiona
     return V.executable(row.get("max_usd"), row.get("depth_usd"), min_usd=min_usd)
 
 
+DEDUP_DAYS = 10     # same ticker, report dates this close = one print (quarterly prints are ~90 days apart)
+
+
 def _dedup_events(bets: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """One bet per (ticker, earnings_date) — several outcome rows on one print are the
-    same wager, so counting them separately breaks independence."""
+    """One bet per earnings print — several outcome rows on one print are the
+    same wager, so counting them separately breaks independence.
+
+    A print is one ticker with report dates within DEDUP_DAYS of each other: the logged date is an
+    estimate that can move, and an exact-date key counted 12 prints twice (2026-12-11 data audit,
+    e.g. NKE 06-24 and 06-30, GME 12-07 and 12-08). The rows for the print's latest date are kept
+    (the estimate closest to the confirmed date), then eps_beat over eps_strike as before."""
     order = {"eps_beat": 0, "eps_strike": 1}
+    by: Dict[Any, set] = {}
+    for b in bets:
+        by.setdefault(b.get("ticker"), set()).add(b.get("earnings_date") or "")
+    print_of: Dict[Any, str] = {}
+    for t, ds in by.items():
+        groups: List[List[str]] = []
+        for d in sorted(ds):
+            if groups and _gap_days(groups[-1][-1], d) is not None and _gap_days(groups[-1][-1], d) <= DEDUP_DAYS:
+                groups[-1].append(d)
+            else:
+                groups.append([d])
+        for g in groups:
+            for d in g:
+                print_of[(t, d)] = g[-1]
+
+    def _print(b):
+        return print_of[(b.get("ticker"), b.get("earnings_date") or "")]
     return V.dedup_by_group(
         bets,
-        key=lambda b: (b.get("ticker"), b.get("earnings_date")),
-        prefer=lambda b: order.get(b.get("outcome"), 9))
+        key=lambda b: (b.get("ticker"), _print(b)),
+        prefer=lambda b: (0 if (b.get("earnings_date") or "") == _print(b) else 1, order.get(b.get("outcome"), 9)))
+
+
+def _gap_days(a: str, b: str) -> Optional[int]:
+    try:
+        return abs((datetime.strptime(b, "%Y-%m-%d") - datetime.strptime(a, "%Y-%m-%d")).days)
+    except (TypeError, ValueError):
+        return None
+
+
+_BASIS_OVERRIDES: Optional[Dict[Any, Dict[str, str]]] = None
+
+
+def eps_basis(row: Dict[str, Any]) -> str:
+    """'gaap' / 'non_gaap' / '' for a logged row: its own label, or, when that is blank (rows logged before the
+    contract text was parsed), the basis checked against Polymarket in output/eps_basis_overrides.csv
+    (tools/basis_check.py, 2026-12-11 data audit: 50 of 129 matched strike bets were GAAP markets)."""
+    own = row.get("eps_basis") or ""
+    if own:
+        return own
+    global _BASIS_OVERRIDES
+    from tools import basis_check
+    if _BASIS_OVERRIDES is None:
+        _BASIS_OVERRIDES = basis_check.load_overrides()
+    hit = basis_check.find(_BASIS_OVERRIDES, row.get("ticker") or "", row.get("earnings_date") or "",
+                           row.get("contract_strike"), near_days=DEDUP_DAYS)
+    return hit["eps_basis"] if hit else ""
 
 
 def _robust_pnl(pnls: List[float], seed: int = 0) -> Dict[str, Any]:
@@ -271,7 +322,7 @@ def score_log(apply: bool = True) -> Dict[str, Any]:
             "model_prob": mp, "market_prob": _f(r.get("market_prob")),
             "side": r.get("side"), "status": status, "correct": correct,
             "notes": r.get("notes") or "",
-            "eps_basis": r.get("eps_basis") or "",
+            "eps_basis": eps_basis(r),
             "your_result": your_result, "actual_result": actual_result,
             "difference": difference,
         })
@@ -370,8 +421,8 @@ def edge_guard() -> Dict[str, Any]:
                 continue
             # A GAAP-resolving contract scores our ADJUSTED-EPS model against a GAAP outcome —
             # a different question. Counting it as model-vs-market skill (or P&L) is noise at
-            # best (2026-11-03). Legacy rows have no basis recorded and are left as-is.
-            if (r.get("eps_basis") or "") == "gaap":
+            # best (2026-11-03). Legacy rows with no basis recorded use the Polymarket-checked basis (eps_basis()).
+            if eps_basis(r) == "gaap":
                 continue
             side = V.bet_side(r)
             if side is None:          # refusal (no market / GAAP / no book / no edge)
@@ -509,7 +560,7 @@ def scorecard() -> Dict[str, Any]:
           if _f(r.get("market_prob")) is not None
           and MIN_Q < _f(r["market_prob"]) < 1 - MIN_Q
           and "DISPUTED" not in (r.get("notes") or "").upper()
-          and (r.get("eps_basis") or "") != "gaap"]
+          and eps_basis(r) != "gaap"]
     mk = _dedup_events([{**r, "ticker": r.get("ticker"),
                          "earnings_date": r.get("earnings_date"),
                          "outcome": r.get("outcome")} for r in mk])
@@ -591,7 +642,7 @@ def score_hypothesis(hyp_id: str) -> Dict[str, Any]:
                 continue
             if not (MIN_Q < q < 1 - MIN_Q) or "DISPUTED" in (r.get("notes") or "").upper():
                 continue
-            if (r.get("eps_basis") or "") == "gaap":
+            if eps_basis(r) == "gaap":
                 continue
             if _executable(r) is not True:
                 skipped_unexec += 1

@@ -53,7 +53,7 @@ def scored_arrays() -> Dict[str, Any]:
            and _f(r.get("model_prob")) is not None and _f(r.get("market_prob")) is not None
            and ft.MIN_Q < _f(r["market_prob"]) < 1 - ft.MIN_Q
            and "DISPUTED" not in (r.get("notes") or "").upper()
-           and (r.get("eps_basis") or "") != "gaap"]
+           and ft.eps_basis(r) != "gaap"]
     res = ft._dedup_events([{**r, "ticker": r.get("ticker"),
                              "earnings_date": r.get("earnings_date"),
                              "outcome": r.get("outcome")} for r in res])
