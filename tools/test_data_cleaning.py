@@ -80,6 +80,18 @@ def test_lookup_tries_adjusted_first_and_reports_gaap_only_when_alone():
                 _ok(r3 is None, "no market -> None")])
 
 
+def test_bet_logged_after_its_report_is_not_scored():
+    """a bet logged on a later day than its report could know the result; same day or earlier is kept"""
+    late = {"logged_at": "2026-08-03T08:06:50", "earnings_date": "2026-07-30"}
+    same = {"logged_at": "2026-07-30T08:00:00", "earnings_date": "2026-07-30"}
+    early = {"logged_at": "2026-07-28T23:00:00", "earnings_date": "2026-07-30"}
+    blank = {"logged_at": "", "earnings_date": "2026-07-30"}
+    return all([_ok(ft.logged_after_report(late), "logged 4 days after the report -> excluded"),
+                _ok(not ft.logged_after_report(same), "report day -> kept"),
+                _ok(not ft.logged_after_report(early), "before -> kept"),
+                _ok(not ft.logged_after_report(blank), "no timestamp -> not judged here")])
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     print(f"scored-bet data cleaning — {len(tests)} regression tests\n")

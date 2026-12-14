@@ -135,6 +135,8 @@ basis label was blank, so the GAAP exclusion missed them), and 12 reports logged
 nearby dates counted twice. Corrected: model 0.1656 vs market 0.1636, n = 313, gap −0.0019,
 95% CI [−0.024, +0.020]; realised P&L −0.037/$1. The market is now marginally ahead; the
 honest reading is that the model forecasts about as well as the market, not better.
+On 2026-12-14 a pre-publication audit removed one more bet, logged four days after its report:
+n = 312, gap −0.0018, realised P&L −0.034/$1.
 
 It still doesn't make money — realised P&L **−0.017/$1**. The gap between those two facts is
 the most useful thing the project taught me: **even a real calibration advantage over a market is not

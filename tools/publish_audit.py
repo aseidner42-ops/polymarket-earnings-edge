@@ -54,7 +54,8 @@ def scored_rows(rows: List[dict]) -> List[dict]:
             and f(r.get("model_prob")) is not None and f(r.get("market_prob")) is not None
             and ft.MIN_Q < f(r["market_prob"]) < 1 - ft.MIN_Q
             and "DISPUTED" not in (r.get("notes") or "").upper()
-            and ft.eps_basis(r) != "gaap"]
+            and ft.eps_basis(r) != "gaap"
+            and not ft.logged_after_report(r)]
     return ft._dedup_events(base)
 
 

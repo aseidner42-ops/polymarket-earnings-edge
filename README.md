@@ -1,15 +1,15 @@
 # Polymarket Earnings Edge
 
-**Forecasts earnings contracts about as well as the market that prices them — Brier 0.1656
-vs the market's 0.1636 over 313 resolved bets, out of sample; the market is slightly ahead and
+**Forecasts earnings contracts about as well as the market that prices them — Brier 0.1658
+vs the market's 0.1640 over 312 resolved bets, out of sample; the market is slightly ahead and
 the gap is not statistically significant (95% CI −0.024 to +0.020).
-Does not make money: realised P&L −0.037/$1, and the spread is 3.1× the edge.
+Does not make money: realised P&L −0.034/$1, and the spread is 3.1× the edge.
 In October it reported a confirmed edge; I audited it, found it was five lucky rows, and
 retracted it. In December a data audit found the scorecard had compared some bets against the
 wrong question and counted some reports twice; with that fixed, the model's small lead is gone.**
 
-<img src="docs/calibration-light.svg#gh-light-mode-only" width="620" alt="Calibration curve: the model's forecasts versus Polymarket's prices, over 313 resolved earnings bets">
-<img src="docs/calibration-dark.svg#gh-dark-mode-only" width="620" alt="Calibration curve: the model's forecasts versus Polymarket's prices, over 313 resolved earnings bets">
+<img src="docs/calibration-light.svg#gh-light-mode-only" width="620" alt="Calibration curve: the model's forecasts versus Polymarket's prices, over 312 resolved earnings bets">
+<img src="docs/calibration-dark.svg#gh-dark-mode-only" width="620" alt="Calibration curve: the model's forecasts versus Polymarket's prices, over 312 resolved earnings bets">
 
 → **The retraction, in one page: [`CASE_STUDY.md`](CASE_STUDY.md)** — the most useful thing
 in this repo.
@@ -39,16 +39,16 @@ December data audit then showed that lead came from scoring errors, not the mode
 
 | Claim | Status |
 |---|---|
-| Forecasts earnings outcomes better than the market price | **No evidence it does.** Brier **0.1656** vs market **0.1636**, n = 313 resolved bets, out of sample (corrected 2026-12-11, see "got wrong"). Gap −0.0019, block-bootstrap 95% CI **[−0.024, +0.020]**: in about 56% of resamples the model is no better. Both beat the base-rate-only Brier of 0.1771 |
+| Forecasts earnings outcomes better than the market price | **No evidence it does.** Brier **0.1658** vs market **0.1640**, n = 312 resolved bets, out of sample (corrected 2026-12-11 and 2026-12-14, see "got wrong"). Gap −0.0018, block-bootstrap 95% CI **[−0.024, +0.020]**: in about 56% of resamples the model is no better. Both beat the base-rate-only Brier of 0.1775 |
 | Directional accuracy | 76% — but the base rate is ~86%, so this is *not* the interesting number |
-| Makes money | **No.** Realised P&L **−0.037/$1**, 95% CI [−0.24, +0.19], n = 310 |
+| Makes money | **No.** Realised P&L **−0.034/$1**, 95% CI [−0.23, +0.19], n = 309 |
 | Could it *detect* an edge if one existed? | **Not yet.** At current payoff variance (SD 1.78), ~18,000 bets would be needed; ~2,400 if restricted to low-variance favourites — which the measured listing rate puts about **9 years** away |
 
 1,356 forward predictions logged before the events, 1,188 resolved and scored after.
 
 The Brier gap **moves as the sample grows, in both directions** — 0.0135 at n = 298,
 0.0096 at n = 322, 0.0102 at n = 326, then −0.0019 at n = 313 once the scoring errors found
-in December were removed. An earlier version of this README called it
+in December were removed, and −0.0018 at n = 312 after a bet logged after its report was dropped. An earlier version of this README called it
 "shrinking", which was a trend drawn through two points; the next reading went the other
 way. Until December the model's score was lower than the market's in every reading; on the
 corrected data it is slightly higher (worse). It is not stable, and `tools/brier_gap.py` shows it is not distinguishable
@@ -112,7 +112,8 @@ rule:
 - tail robustness (does the mean survive deleting its 5 best wins)
 - **statistical power** (is this sample capable of answering the question at all)
 - pre-registration (a rule must predate the data that scores it) and a trial counter,
-  because twenty subgroup searches produce one "significant" result by chance
+  because twenty subgroup searches produce one "significant" result by chance (38 subgroup
+  and setting trials are logged so far, in `output/hypotheses.json`)
 
 **Live experiment** (`tools/maker.py`) — the current hypothesis is that we have been on the
 wrong side of every trade. Measured on live books, the mean spread is **8¢** while the
@@ -186,6 +187,15 @@ Kept visible deliberately — they are the most informative part.
   −0.0019 (n = 313); realised P&L +0.062 → −0.037/$1. The conclusion (no measurable edge) is
   unchanged; the small lead in the model's favour is gone. 34 strike contracts could not be
   matched to a Polymarket market and stay in, basis unknown
+- **Scored a bet that was logged after its result was public** (found by the new pre-publication
+  audit, 2026-12-14). MKTX reported on 2026-07-30; the bet was logged on 2026-08-03 and counted.
+  Bets logged on a later day than their report are now left out of scoring (the raw log is
+  untouched), and `tools/publish_audit.py` runs before every push: README numbers must match the
+  scorer, logged predictions must be unchanged since they were committed, and no scored bet may
+  postdate its report. Brier gap −0.0019 (n = 313) → −0.0018 (n = 312); realised P&L −0.037 →
+  −0.034/$1. Conclusion unchanged. 86 bets were logged on the report day itself; release times
+  found for 71 of them put at most 2 (PEP, CFG, 6 a.m. reports) after the release, and those stay
+  in because the log has no time zone to prove it
 - **Asserted a module "can't overfit"** when it was adaptively overfitting a reused
   validation split; deleted the claim, replaced the gate with a block-bootstrap test
 - **Mispriced every GAAP contract** — ~22% of markets resolve on GAAP EPS while all our

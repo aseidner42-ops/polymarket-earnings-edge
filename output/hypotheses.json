@@ -168,6 +168,12 @@
     "effect_on_the_test": "Fill rate goes 0.00 -> 0.40 on the same 10 quotes; mean spread earned 6.79c. The zero-fill kill branch is no longer the operative one. The ADVERSE-SELECTION branch is: >=30 resolved fills with 95% CI-high < 0. That is unchanged and unamended, and stands at 1 resolved fill.",
     "status_of_criteria": "UNCHANGED. Neither success_criterion nor kill_criterion was edited.",
     "honest_limit": "The price path is a PROXY, not a trade print: Polymarket exposes no public trades endpoint (data-api /trades is 410, CLOB /trades needs auth). A price touching our quote means a counterparty transacted there, not that we were at the front of the queue. Real fills would be LOWER than 40%, never higher, so this biases toward keeping the pivot alive -- which is the direction that costs us more work, not less."
+   },
+   {
+    "date": "2026-12-14",
+    "hypothesis": "all scorecards (Brier head-to-head, realised P&L, strike_gap_v1, favorite_zone_v1)",
+    "what_changed": "Bets logged on a later calendar day than their earnings report are excluded from scoring (forward_test.logged_after_report). Raw log untouched.",
+    "why": "A forward test only scores predictions made before the outcome. The new tools/publish_audit.py found MKTX 2026-07-30 logged 2026-08-03 and scored. Effect: Brier gap -0.0019 (n=313) -> -0.0018 (n=312); P&L -0.037 -> -0.034/$1; no verdict changes. Success and kill criteria unchanged."
    }
   ]
  },

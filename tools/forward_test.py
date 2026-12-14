@@ -107,6 +107,14 @@ def _gap_days(a: str, b: str) -> Optional[int]:
         return None
 
 
+def logged_after_report(row: Dict[str, Any]) -> bool:
+    """True when the bet was logged on a later day than the earnings report it is about, so the result could
+    already be known when it was logged (2026-12-14 publish audit: MKTX 2026-07-30 was logged 2026-08-03).
+    A forward test only scores predictions made before the outcome; such rows stay in the raw log, unscored."""
+    la, ed = (row.get("logged_at") or "")[:10], row.get("earnings_date") or ""
+    return bool(la and ed and la > ed)
+
+
 _BASIS_OVERRIDES: Optional[Dict[Any, Dict[str, str]]] = None
 
 
@@ -424,6 +432,8 @@ def edge_guard() -> Dict[str, Any]:
             # best (2026-11-03). Legacy rows with no basis recorded use the Polymarket-checked basis (eps_basis()).
             if eps_basis(r) == "gaap":
                 continue
+            if logged_after_report(r):
+                continue
             side = V.bet_side(r)
             if side is None:          # refusal (no market / GAAP / no book / no edge)
                 continue
@@ -560,7 +570,8 @@ def scorecard() -> Dict[str, Any]:
           if _f(r.get("market_prob")) is not None
           and MIN_Q < _f(r["market_prob"]) < 1 - MIN_Q
           and "DISPUTED" not in (r.get("notes") or "").upper()
-          and eps_basis(r) != "gaap"]
+          and eps_basis(r) != "gaap"
+          and not logged_after_report(r)]
     mk = _dedup_events([{**r, "ticker": r.get("ticker"),
                          "earnings_date": r.get("earnings_date"),
                          "outcome": r.get("outcome")} for r in mk])
@@ -642,7 +653,7 @@ def score_hypothesis(hyp_id: str) -> Dict[str, Any]:
                 continue
             if not (MIN_Q < q < 1 - MIN_Q) or "DISPUTED" in (r.get("notes") or "").upper():
                 continue
-            if eps_basis(r) == "gaap":
+            if eps_basis(r) == "gaap" or logged_after_report(r):
                 continue
             if _executable(r) is not True:
                 skipped_unexec += 1
